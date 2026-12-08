@@ -14,9 +14,9 @@
     docker_users:
       - "{{ ansible_user }}"
 
-    pre_tasks:
-    - name: Remove conflicting Debian-packaged Docker components
-      ansible.builtin.apt:
+  pre_tasks:
+  - name: Remove conflicting Debian-packaged Docker components
+    ansible.builtin.apt:
         name:
           - docker-buildx
           - docker.io
