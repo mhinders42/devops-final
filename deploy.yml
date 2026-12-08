@@ -4,7 +4,7 @@
   become: true
 
   vars:
-    repo_url: https://github.com/YOUR_USER/url-shortener.git
+    repo_url: https://github.com/mhinders42/devops-final.git
     repo_branch: main
     app_dir: /opt/url-shortener
     image_name: url-shortener
