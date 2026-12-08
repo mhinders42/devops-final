@@ -1,0 +1,61 @@
+---
+- name: Deploy Node.js app in Docker
+  hosts: webservers
+  become: true
+
+  vars:
+    app_name: my-node-app
+    app_dir: /opt/my-node-app
+    app_port: 3000
+
+  tasks:
+    - name: Install required packages
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - python3-docker
+          - rsync
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker is running and enabled on boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy application files to the server
+      ansible.posix.synchronize:
+        src: ./
+        dest: "{{ app_dir }}/"
+        delete: true
+        rsync_opts:
+          - "--exclude=.git"
+          - "--exclude=node_modules"
+          - "--exclude=inventory.ini"
+          - "--exclude=deploy.yml"
+
+    - name: Build the Docker image
+      community.docker.docker_image:
+        name: "{{ app_name }}"
+        tag: latest
+        source: build
+        build:
+          path: "{{ app_dir }}"
+        force_source: true
+
+    - name: Run the application container
+      community.docker.docker_container:
+        name: "{{ app_name }}"
+        image: "{{ app_name }}:latest"
+        state: started
+        recreate: true
+        restart_policy: unless-stopped
+        published_ports:
+          - "{{ app_port }}:3000"
