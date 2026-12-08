@@ -14,6 +14,18 @@
     docker_users:
       - "{{ ansible_user }}"
 
+    pre_tasks:
+    - name: Remove conflicting Debian-packaged Docker components
+      ansible.builtin.apt:
+        name:
+          - docker-buildx
+          - docker.io
+          - docker-compose
+          - containerd
+          - runc
+        state: absent
+        autoremove: true
+
   roles:
     - geerlingguy.docker
 
