@@ -1,49 +1,41 @@
 ---
-- name: Deploy Node.js app in Docker
+- name: Deploy URL shortener to GCP VM
   hosts: webservers
   become: true
 
   vars:
-    app_name: my-node-app
-    app_dir: /opt/my-node-app
+    repo_url: https://github.com/YOUR_USER/url-shortener.git
+    repo_branch: main
+    app_dir: /opt/url-shortener
+    image_name: url-shortener
+    container_name: url-shortener
     app_port: 3000
+    base_url: "http://{{ ansible_host }}:{{ app_port }}"
+    docker_users:
+      - "{{ ansible_user }}"
+
+  roles:
+    - geerlingguy.docker
 
   tasks:
-    - name: Install required packages
+    - name: Install git and the Python Docker SDK
       ansible.builtin.apt:
         name:
-          - docker.io
+          - git
           - python3-docker
-          - rsync
         state: present
         update_cache: true
 
-    - name: Ensure Docker is running and enabled on boot
-      ansible.builtin.service:
-        name: docker
-        state: started
-        enabled: true
-
-    - name: Create application directory
-      ansible.builtin.file:
-        path: "{{ app_dir }}"
-        state: directory
-        mode: "0755"
-
-    - name: Copy application files to the server
-      ansible.posix.synchronize:
-        src: ./
-        dest: "{{ app_dir }}/"
-        delete: true
-        rsync_opts:
-          - "--exclude=.git"
-          - "--exclude=node_modules"
-          - "--exclude=inventory.ini"
-          - "--exclude=deploy.yml"
+    - name: Clone or update the repository
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ repo_branch }}"
+        force: true
 
     - name: Build the Docker image
       community.docker.docker_image:
-        name: "{{ app_name }}"
+        name: "{{ image_name }}"
         tag: latest
         source: build
         build:
@@ -52,10 +44,11 @@
 
     - name: Run the application container
       community.docker.docker_container:
-        name: "{{ app_name }}"
-        image: "{{ app_name }}:latest"
+        name: "{{ container_name }}"
+        image: "{{ image_name }}:latest"
         state: started
-        recreate: true
         restart_policy: unless-stopped
         published_ports:
           - "{{ app_port }}:3000"
+        env:
+          BASE_URL: "{{ base_url }}"
