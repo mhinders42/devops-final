@@ -1,0 +1,6 @@
+node_modules/
+npm-debug.log
+.env
+*.pem
+id_ed25519*
+id_rsa*
